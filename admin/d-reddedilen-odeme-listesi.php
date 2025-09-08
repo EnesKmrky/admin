@@ -1,0 +1,266 @@
+<?php 
+require_once '../../inc/class.functions.php'; 
+$user = StaticFunctions::getUserCredentials();
+if(!$user) {
+    header('Location: /');
+    echo "<script>window.close();</script>";
+} else {
+    if($user['type'] == '1' || $user['type'] == '3') {
+        header('Location: /merchant/danisman');
+    } else if($user['type'] == '2') {
+        header('Location: /merchant/sigortaci');
+    } else {
+        if($user['type'] != '4') {
+            header('Location: /');
+            echo "<script>window.close();</script>";
+        }
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tablo</title>
+    
+    <link rel="stylesheet" href="../responsive.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
+        rel="stylesheet">
+
+<base href="https://ikamethizmetleri.com/">
+<link rel="stylesheet" href="style.css">
+
+</head>
+
+
+<body>
+
+    
+
+<?php require_once 'header.php'; ?>
+    
+    <div class="container-table" >
+        <div class="header-nav-container">
+            <div class="title-box-l">
+                 <?php echo $user['name_surname']; ?>
+            </div>
+            <div class="header-list" style="width: 390px;">
+                <a>Reddedilen Ödeme Listesi</a>
+            </div>
+            <div class="title-box-l" >
+                <?php echo date('d.m.Y'); ?>
+            </div>
+        </div>
+        </div>
+
+            <div class="container-text-shadow" style="width: 75vw;margin: auto">
+                <div class="new-table" style="padding-right: 5px;">
+                    <div class="table-list" style="margin-top: 55px; padding-bottom: 20px;">
+                        <div class="table-item" style="width: 180px;">
+                            Firma İsmi
+                        </div>
+                
+                        <div class="table-item" style="width: 130px;">
+                            Ödeme Tarihi
+                        </div>
+                
+                        <div class="table-item" style="width: 180px;">
+                            Banka
+                        </div>
+
+                        <div class="table-item" style="width: 300px;">
+                            IBAN
+                        </div>
+
+                        <div class="table-item" style="width: 130px;">
+                            Geçen Süre
+                        </div>
+                
+                        <div class="table-item" style="width: 100px;">
+                            Tutar
+                        </div>
+
+                        <div class="table-item" style="width: 120px;">
+                            Onay Tarihi
+                        </div>
+
+                        <div class="table-item" style="width: 200px;">
+                            Onay Veren Personel
+                        </div>
+                
+                    </div>
+                
+                </div>
+                <form action="#">
+                    <div class="table-container-fluid">
+                
+                
+                        <?php 
+                        $getPendingPayments = StaticFunctions::dbQuery("SELECT * FROM payments WHERE status = 2",[],false);
+                        foreach($getPendingPayments as $payment) {
+                            $bankInfo = StaticFunctions::dbQuery("SELECT * FROM bank_accounts WHERE id = ?",[$payment['account']],false);
+                            $staffInfo = StaticFunctions::dbQuery("SELECT * FROM users WHERE id = ?",[$payment['owner']],false);
+                            $creationDate = strtotime($payment['creation_date']);
+                            $updatedDate = strtotime($payment['updated_date']); 
+                            $diff = $updatedDate - $creationDate;
+                            $minutes = floor($diff / 60);
+                            $seconds = $diff % 60;
+                            echo '<div class="new-table">
+                            <div class="list-table">
+                                <div class="table-list">
+                                    <div class="table-item" style="width: 180px;">
+                                        '.substr($user['company_name'], 0, 15).(strlen($user['company_name']) > 15 ? '...' : '').'
+                                    </div>
+                                    
+                                    <div class="table-item" style="width: 130px;">
+                                        '.date('d.m.Y', strtotime($payment['creation_date'])).'
+                                    </div>
+                                    
+                                    <div class="table-item" style="width: 180px;">
+                                        '.$bankInfo[0]['bank_name'].'
+                                    </div>
+                                    
+                                    <div class="table-item" style="width: 300px;">
+                                        '.$bankInfo[0]['iban'].'
+                                    </div>
+                                    <div class="table-item" style="width: 130px;">
+                                        '.$minutes.' dk '.$seconds.' sn
+                                    </div>
+                                    
+                                    <div class="table-item" style="width: 100px;">
+                                        '.$payment['amount'].' TL
+                                    </div>
+
+                                    <div class="table-item" style="width: 120px;">
+                                        '.date('d.m.Y', strtotime($payment['updated_date'])).'
+                                    </div>
+
+                                    <div class="table-item" style="width: 200px;">
+                                        '.$staffInfo[0]['name_surname'].'
+                                    </div>
+                                </div>
+                            </div>
+                
+                        </div>';
+                        }
+                        
+                        ?>
+                      
+                       
+                        
+                       
+
+                
+                
+                    </div>
+               
+                </form>
+            </div>
+        
+      
+        
+        
+    </div>
+
+    
+    
+<script src="script.js"></script>
+</body>
+<div class="buttoninput" id="buttoninput">
+    <div class="buttoninput-content">
+        <div class="span-in" id="decrease">-</div>
+        <input type="text" id="percentageInput" value="100%" />
+        <div class="span-in" id="increase">+</div>
+    </div>
+</div>
+<script>
+    const body = document.querySelector("body");
+    const percentageInput = document.getElementById("percentageInput");
+    const decreaseButton = document.getElementById("decrease");
+    const increaseButton = document.getElementById("increase");
+    const buttonInput = document.getElementById("buttoninput");
+
+    // localStorage'den zoom değeri al, yoksa 1 (100%) olarak ayarla
+    let zoomValue = parseFloat(localStorage.getItem("zoomValue")) || 1;
+
+    function updateZoom() {
+        body.style.zoom = zoomValue;
+        percentageInput.value = `${Math.round(zoomValue * 100)}%`;
+        // Zoom değeri localStorage'e kaydedilsin
+        localStorage.setItem("zoomValue", zoomValue);
+    }
+
+    decreaseButton.addEventListener("click", () => {
+        if (zoomValue > 0.5) {
+            zoomValue -= 0.01;
+            updateZoom();
+        }
+    });
+
+    increaseButton.addEventListener("click", () => {
+        if (zoomValue < 1.25) { // %125 sınırı
+            zoomValue += 0.01;
+            updateZoom();
+        }
+    });
+
+    updateZoom();
+
+    document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey && e.key === "m") {
+            if (buttonInput.style.display === "none" || buttonInput.style.display === "") {
+                buttonInput.style.display = "flex";
+            } else {
+                buttonInput.style.display = "none";
+            }
+        }
+    });
+
+    percentageInput.addEventListener("blur", () => {
+        let value = parseFloat(percentageInput.value);
+        if (!isNaN(value) && value >= 50 && value <= 125) { // %125 sınırı
+            zoomValue = value / 100;
+            updateZoom();
+        } else {
+            percentageInput.value = `${Math.round(zoomValue * 100)}%`;
+        }
+    });
+
+    percentageInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            let value = parseFloat(percentageInput.value);
+            if (!isNaN(value) && value >= 50 && value <= 125) { // %125 sınırı
+                zoomValue = value / 100;
+                updateZoom();
+            } else {
+                percentageInput.value = `${Math.round(zoomValue * 100)}%`;
+            }
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey && e.key === "+") {
+            if (zoomValue < 1.25) { // %125 sınırı
+                zoomValue += 0.01;
+                updateZoom();
+            }
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey && e.key === "-") {
+            if (zoomValue > 0.5) {
+                zoomValue -= 0.01;
+                updateZoom();
+            }
+        }
+    });
+</script>
+
+
+
+</html>
